@@ -3,6 +3,8 @@ const AppError = require("../../utils/handleError/AppError");
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const SLUG_REGEX = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
+const typeLabels = { string: 'texto', number: 'número', integer: 'número entero', boolean: 'verdadero o falso', object: 'objeto de datos', array: 'lista' };
+const optionLabels = { NUMBER: 'Número', TEXT: 'Texto', BOOLEAN: 'Verdadero o falso', JSON: 'JSON', GOOD: 'Buena', UNCERTAIN: 'Incierta', BAD: 'Mala', ONLINE: 'Conectado', OFFLINE: 'Desconectado', DEGRADED: 'Degradado', UNKNOWN: 'Desconocido' };
 
 function isPlainObject(value) {
   return value !== null && typeof value === "object" && !Array.isArray(value);
@@ -40,7 +42,7 @@ class DynamicValidator {
       }
 
       if (rule.type && !this.#matchesType(value, rule.type)) {
-        errors.push({ field, message: `Debe ser de tipo ${rule.type}` });
+        errors.push({ field, message: `Debe ser de tipo ${typeLabels[rule.type] || 'válido'}` });
         continue;
       }
 
@@ -78,7 +80,7 @@ class DynamicValidator {
       }
 
       if (rule.oneOf && !rule.oneOf.includes(value)) {
-        errors.push({ field, message: `Debe ser uno de: ${rule.oneOf.join(", ")}` });
+        errors.push({ field, message: `Selecciona una de estas opciones: ${rule.oneOf.map((option) => optionLabels[option] || option).join(", ")}` });
       }
 
       if (typeof rule.validate === "function") {

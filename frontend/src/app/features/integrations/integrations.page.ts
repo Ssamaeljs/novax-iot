@@ -8,9 +8,13 @@ import { ApiService, Entity, errorMessage } from '../../core/api/api.service';
 import { AuthState } from '../../core/auth/auth-state.service';
 import { ProfileEditorComponent } from './profile-editor.component';
 import { Profile, ProfileInput } from './integration.models';
+import { enumLabel } from '../../shared/ui/enum-label';
+import { userMessage } from '../../core/api/user-messages';
 
 @Component({ imports: [EditorModal, FormsModule, JsonPipe, ProfileEditorComponent], templateUrl: './integrations.page.html', styleUrl: './integrations.page.css', changeDetection: ChangeDetectionStrategy.OnPush })
 export class IntegrationsPage implements OnInit {
+  readonly enumLabel = enumLabel;
+  readonly userMessage = userMessage;
   private readonly toast = inject(Toast);
   readonly state = inject(AuthState);
   private readonly api = inject(ApiService);

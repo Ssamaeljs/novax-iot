@@ -4,10 +4,15 @@ const { Client } = require("pg");
 const { randomBytes } = require("node:crypto");
 const { spawnSync } = require("node:child_process");
 const path = require("node:path");
+const fs = require("node:fs");
 
 async function run() {
   if (process.env.NODE_ENV === "production") {
     throw new Error("Integration database creation is forbidden in production");
+  }
+  const suites = ["test/webIntegration.test.js", "test/projectsIntegration.test.js", "test/ingestionIntegration.test.js", "test/mqttWire.test.js", "test/annexAcceptance.test.js"];
+  for (const suite of suites) {
+    if (!fs.existsSync(path.resolve(__dirname, "..", suite))) throw new Error(`Missing required test suite: ${suite}`);
   }
   const database = `novax_qa_single_org_${randomBytes(6).toString("hex")}`;
   if (!/^novax_qa_single_org_[a-f0-9]{12}$/.test(database)) {
@@ -29,8 +34,8 @@ async function run() {
     console.log("Created an isolated test database. Application data is unchanged.");
     const env = { ...process.env, DB_NAME: database, NODE_ENV: "test", DB_LOGGING: "false", RUN_DATABASE_TESTS: "1", RUN_MQTT_WIRE_TESTS: "1", MQTT_ENABLED: "false", TRUST_PROXY: "" };
     const cwd = path.resolve(__dirname, "..");
-    for (const args of [["scripts/migrate.js", "up"], ["--test", "test/webIntegration.test.js", "test/projectsIntegration.test.js", "test/ingestionIntegration.test.js", "test/mqttWire.test.js"]]) {
-      const result = spawnSync(process.execPath, args, { cwd, env, encoding: "utf8", timeout: 90000 });
+    for (const args of [["scripts/migrate.js", "up"], ["--test", ...suites]]) {
+      const result = spawnSync(process.execPath, args, { cwd, env, encoding: "utf8", timeout: 180000 });
       if (result.stdout) process.stdout.write(result.stdout);
       if (result.stderr) process.stderr.write(result.stderr);
       if (result.status !== 0) {

@@ -127,11 +127,14 @@ void onAck(int size) {
 
   const char *status = ack["status"] | "";
   if (strcmp(status, "ACCEPTED") == 0 || strcmp(status, "DUPLICATE") == 0) {
-    Serial.printf("NOVAX %s | lecturas: %d | mensaje: %s\n",
-                  status, ack["reading_count"] | 0, pending.id);
+    const char *fallback = strcmp(status, "ACCEPTED") == 0
+                               ? "Medición recibida y guardada"
+                               : "Mensaje ya recibido; no se duplicaron las mediciones";
+    Serial.printf("NOVAX: %s | lecturas: %d | mensaje: %s\n",
+                  ack["message"] | fallback, ack["reading_count"] | 0, pending.id);
   } else if (strcmp(status, "REJECTED") == 0) {
-    Serial.printf("NOVAX REJECTED | %s | mensaje: %s\n",
-                  ack["code"] | "SIN_CODIGO", pending.id);
+    Serial.printf("NOVAX: %s | mensaje: %s\n",
+                  ack["message"] | "Mensaje rechazado. Revisa los datos y la configuración de la fuente.", pending.id);
   } else {
     return;
   }

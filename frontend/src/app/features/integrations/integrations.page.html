@@ -10,6 +10,7 @@
 <strong>Receptor MQTT:</strong>
 <span class="badge" [attr.data-status]="mqtt()?.['subscription_ready'] ? 'SUCCESS' : 'WARNING'">{{ mqtt()?.['subscription_ready'] ? 'Suscrito al broker' : mqtt()?.['enabled'] ? 'Sin suscripción activa' : 'Deshabilitado en servidor' }}</span>
 <small>Requiere broker configurado. HTTPS necesita terminación TLS en producción.</small>
+  @if (mqtt()?.['last_error']) { <p role="status">{{ userMessage(mqtt()?.['last_error']) }}</p> }
 </div>
 @if (secret()) {
   <section class="panel card-body stack" aria-label="Credencial de la fuente">
@@ -121,7 +122,7 @@
 <p>{{ profile.description }}</p>
 <small class="mono">{{ profile.code }}</small>
       <ul>@for (field of profile.mappings; track field.sensor_key) { <li>
-<strong>{{ field.path }}</strong> → {{ field.sensor_key }} · {{ field.metric }} · {{ field.unit || 'sin unidad' }} · {{ field.data_type }}@if (field.data_type === 'NUMBER') { <small> × {{ field.scale }} + {{ field.offset }}</small> }</li> }</ul>
+<strong>{{ field.path }}</strong> → {{ field.sensor_key }} · {{ field.metric }} · {{ field.unit || 'sin unidad' }} · {{ enumLabel(field.data_type) }}@if (field.data_type === 'NUMBER') { <small> × {{ field.scale }} + {{ field.offset }}</small> }</li> }</ul>
       @if (canManage()) { <div class="cluster">
 <button class="button" [disabled]="busy()" (click)="startProfile(profile)">Nueva versión</button>
 <button class="button" [disabled]="busy()" (click)="toggle('profiles',profile)">Desactivar versión</button>

@@ -9,3 +9,11 @@ coverage
 **/*.pem
 **/*.key
 npm-debug.log*
+
+# Local documentation artifacts are not needed by the runtime or QA runner
+output
+**/__pycache__
+**/*.pyc
+scripts/generate-annex-final.py
+scripts/generate-qa-document.py
+scripts/consolidate-nonfunctional.py

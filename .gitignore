@@ -42,6 +42,28 @@ testem.log
 Thumbs.db
 
 /tesis
+
+# Generated thesis figures, scans, reports and evaluation artifacts
+/output/
+/*.png
+/*.jpg
+/*.jpeg
+/*.webp
+/*.svg
+/*.mmd
+/*.drawio
+
+# Python bytecode caches
+__pycache__/
+*.py[cod]
+
+# Local thesis document generators and appendix drafts
+/backend/scripts/generate-annex-final.py
+/backend/scripts/generate-qa-document.py
+/backend/scripts/consolidate-nonfunctional.py
+/backend/docs/annex-e-recreated.md
+/backend/docs/testing-annex-guide.md
+
 /.env
 /.env.*
 !/.env.example
