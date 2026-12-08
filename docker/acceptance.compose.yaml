@@ -1,0 +1,5 @@
+services:
+  backend:
+    environment:
+      MQTT_URL: mqtt://mosquitto:1883
+      MQTT_ENABLED: 'true'

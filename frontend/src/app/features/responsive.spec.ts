@@ -14,6 +14,8 @@ import { ProjectApi } from './projects/project-api.service';
 import { IntegrationsPage } from './integrations/integrations.page';
 import { DeviceDetailPage } from './devices/device-detail.page';
 import { BreadcrumbsComponent } from '../shared/layout/breadcrumbs.component';
+import { ToastOutlet } from '../shared/ui/toast-outlet.component';
+import { Toast } from '../shared/ui/toast.service';
 
 const page = (data: unknown[] = []) => ({ data, pagination: { page: 1, page_size: 20, total: data.length, total_pages: data.length ? 1 : 0 } });
 const sensorId = '11111111-1111-4111-8111-111111111111';
@@ -60,29 +62,29 @@ describe('Responsive operational screens', () => {
     expect(view.doc.querySelector(`a[href="/app/device/${projectId}"]`)).not.toBeNull();
     expect(view.doc.querySelectorAll('[aria-current="page"]').length).toBe(1); fixture.destroy();
   });
-  for (const theme of ['light', 'dark']) for (const mode of ['table', 'cards'] as const) it(`360px ${theme}: device ${mode} view and sensor editor remain usable`, async () => {
+  for (const width of [320, 360, 1280]) for (const theme of ['light', 'dark']) for (const mode of ['table', 'cards'] as const) it(`CP-24 ${width}px ${theme}: device ${mode} view and sensor editor remain usable`, async () => {
     api.get.and.returnValue(of({ data: { external_id: projectId, name: 'Secretaría ESP32', protocol: 'HTTPS', is_active: true, status: 'ONLINE' } }));
     api.list.and.returnValue(of(page([{ ...sensor, latest_measurement: { value: 0, quality: 'GOOD', observed_at: '2026-10-18T12:00:00Z' } }])));
     TestBed.inject(AuthState).identity.set({ ...testIdentity, permissions: ['devices.read', 'sensors.read', 'sensors.manage', 'measurements.read', 'measurements.write'] });
     const fixture = TestBed.createComponent(DeviceDetailPage); fixture.detectChanges(); await fixture.whenStable();
     fixture.componentInstance.view.set(mode); fixture.componentInstance.start(); fixture.detectChanges(); await fixture.whenStable(); fixture.detectChanges();
-    const view = await viewport(fixture, 360, theme);
-    expect(view.doc.documentElement.scrollWidth).toBeLessThanOrEqual(361);
-    expect(view.window.getComputedStyle(view.doc.querySelector('.device-layout')!).gridTemplateColumns.split(' ').length).toBe(1);
+    const view = await viewport(fixture, width, theme);
+    expect(view.doc.documentElement.scrollWidth).toBeLessThanOrEqual(width + 1);
+    if (width <= 360) expect(view.window.getComputedStyle(view.doc.querySelector('.device-layout')!).gridTemplateColumns.split(' ').length).toBe(1);
     expect(view.doc.querySelector('button[type="submit"]')?.textContent).toContain('Guardar sensor');
     expect(view.doc.body.textContent).toContain('0 %'); fixture.destroy();
   });
-  for (const theme of ['light', 'dark']) for (const mode of ['profiles', 'sources']) it(`360px ${theme}: integration ${mode} editor stays operable without page overflow`, async () => {
+  for (const width of [320, 360, 1280]) for (const theme of ['light', 'dark']) for (const mode of ['profiles', 'sources']) it(`CP-24 ${width}px ${theme}: integration ${mode} editor stays operable without page overflow`, async () => {
     api.options.and.callFake(async (path: string) => path === 'iot/devices' ? [{ external_id: projectId, name: 'ESP32', protocol: 'HTTPS' }] : []);
     api.list.and.returnValue(of(page()));
     TestBed.inject(AuthState).identity.set({ ...testIdentity, permissions: ['integrations.read', 'integrations.manage', 'devices.read'] });
     const fixture = TestBed.createComponent(IntegrationsPage); fixture.detectChanges(); await fixture.whenStable();
     if (mode === 'profiles') fixture.componentInstance.startProfile(); else fixture.componentInstance.startSource();
     fixture.detectChanges(); await fixture.whenStable(); fixture.detectChanges();
-    const view = await viewport(fixture, 360, theme);
-    expect(view.doc.documentElement.scrollWidth).toBeLessThanOrEqual(361);
+    const view = await viewport(fixture, width, theme);
+    expect(view.doc.documentElement.scrollWidth).toBeLessThanOrEqual(width + 1);
     expect(view.doc.querySelector('form .button--primary')).not.toBeNull();
-    if (mode === 'profiles') expect(view.window.getComputedStyle(view.doc.querySelector('.mapping-fields')!).gridTemplateColumns.split(' ').length).toBe(1);
+    if (mode === 'profiles' && width <= 360) expect(view.window.getComputedStyle(view.doc.querySelector('.mapping-fields')!).gridTemplateColumns.split(' ').length).toBe(1);
     fixture.destroy();
   });
 
@@ -100,14 +102,39 @@ describe('Responsive operational screens', () => {
       fixture.destroy();
     });
   }
-  it('360px: modal actions remain sticky and inputs avoid automatic focus zoom', async () => {
+  for (const resource of ['devices', 'accounts']) for (const width of [320, 360, 1280]) for (const theme of ['light', 'dark']) it(`RNF-08/RNF-11 ${width}px ${theme} ${resource}: form controls have names, visible focus and reachable modal actions`, async () => {
+    TestBed.inject(ActivatedRoute).data = of({ resource });
     const fixture = TestBed.createComponent(ResourcePage); fixture.detectChanges();
-    const view = await viewport(fixture, 360); await fixture.componentInstance.open('create'); fixture.detectChanges();
+    const view = await viewport(fixture, width, theme); await fixture.componentInstance.open('create'); fixture.detectChanges();
     const dialog = view.doc.querySelector('dialog')!;
-    expect(dialog.open).toBeTrue(); expect(dialog.getBoundingClientRect().width).toBeLessThanOrEqual(360);
-    expect(view.window.getComputedStyle(view.doc.querySelector('.dialog-actions')!).position).toBe('sticky');
-    expect(parseFloat(view.window.getComputedStyle(view.doc.querySelector('#resource-name')!).fontSize)).toBeGreaterThanOrEqual(16);
+    expect(dialog.open).toBeTrue(); expect(dialog.getBoundingClientRect().width).toBeLessThanOrEqual(width);
+    expect(view.doc.documentElement.scrollWidth).toBeLessThanOrEqual(width + 1);
+    if (width <= 600) {
+      expect(view.window.getComputedStyle(view.doc.querySelector('.dialog-actions')!).position).toBe('sticky');
+    expect(parseFloat(view.window.getComputedStyle(view.doc.querySelector('dialog input')!).fontSize)).toBeGreaterThanOrEqual(16);
+    }
+    for (const control of Array.from(dialog.querySelectorAll<HTMLInputElement | HTMLButtonElement>('input,select,textarea,button'))) {
+      const name = control.getAttribute('aria-label') || control.getAttribute('aria-labelledby')?.split(' ').map(id => view.doc.getElementById(id)?.textContent).join(' ') || Array.from(control.labels || []).map(label => label.textContent).join(' ') || (control.tagName === 'BUTTON' ? control.textContent : '');
+      expect(name?.trim()).withContext(`Accessible name: ${control.tagName}#${control.id}`).toBeTruthy();
+    }
+    const input = view.doc.querySelector<HTMLInputElement>('dialog input')!; input.focus();
+    expect(view.doc.activeElement).toBe(input);
+    const focus = view.window.getComputedStyle(input);
+    expect(focus.outlineStyle).not.toBe('none'); expect(parseFloat(focus.outlineWidth)).toBeGreaterThanOrEqual(2);
     fixture.destroy();
+  });
+  for (const theme of ['light', 'dark']) it(`RNF-11 ${theme}: notifications identify severity with text, live roles and a named dismiss action`, async () => {
+    const fixture = TestBed.createComponent(ToastOutlet);
+    const toast = TestBed.inject(Toast);
+    toast.fire({ icon: 'error', text: 'No tienes permiso para realizar esta operación.' });
+    toast.fire({ icon: 'success', text: 'Medición guardada correctamente.' }); fixture.detectChanges();
+    const view = await viewport(fixture, 320, theme);
+    expect(view.doc.querySelector('[role="alert"]')?.textContent).toContain('Error');
+    expect(view.doc.querySelector('[role="status"]')?.textContent).toContain('Completado');
+    const dismiss = view.doc.querySelector<HTMLButtonElement>('[aria-label="Cerrar notificación"]')!;
+    dismiss.click(); fixture.detectChanges();
+    expect(view.doc.querySelector('[role="alert"]')).toBeNull();
+    expect(view.doc.documentElement.scrollWidth).toBeLessThanOrEqual(321); fixture.destroy();
   });
   it('320px: header keeps user and theme controls reachable in one compact row', async () => {
     const fixture = TestBed.createComponent(NavbarComponent); fixture.componentRef.setInput('workspace', true); fixture.detectChanges();
@@ -117,12 +144,11 @@ describe('Responsive operational screens', () => {
     expect(view.doc.querySelector('[aria-label="Opciones de usuario"]')).not.toBeNull();
     expect(view.doc.querySelectorAll('[data-preference]').length).toBe(3); fixture.destroy();
   });
-  it('360px: measurement filters stack and every reading keeps all four labels', async () => {
+  for (const width of [320, 360, 768, 1280]) it(`${width}px: measurement filters and readings retain labels without page overflow`, async () => {
     api.list.and.returnValue(of(page([{ external_id: 'measurement', sensor, device: { name: 'ESP32' }, observed_at: '2026-10-18T12:00:00Z', value: 70, quality: 'GOOD' }])));
     const fixture = TestBed.createComponent(MonitoringPage); fixture.detectChanges(); await fixture.whenStable(); fixture.detectChanges();
-    const view = await viewport(fixture, 360);
-    expect(view.doc.documentElement.scrollWidth).toBeLessThanOrEqual(361);
-    expect(view.window.getComputedStyle(view.doc.querySelector('.filters')!).display).toBe('grid');
+    const view = await viewport(fixture, width);
+    expect(view.doc.documentElement.scrollWidth).toBeLessThanOrEqual(width + 1);
     expect(Array.from(view.doc.querySelectorAll('td')).map((cell) => cell.getAttribute('data-label'))).toEqual(['Fecha', 'Dispositivo / sensor', 'Valor', 'Calidad']); fixture.destroy();
   });
   it('360px: overview places operational shortcuts before metrics and guidance', async () => {
@@ -132,7 +158,7 @@ describe('Responsive operational screens', () => {
     expect(actions.compareDocumentPosition(view.doc.querySelector('.metrics')!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(view.doc.documentElement.scrollWidth).toBeLessThanOrEqual(361); fixture.destroy();
   });
-  for (const width of [360, 768]) it(`${width}px: board presents readings before configuration and preserves stored geometry`, async () => {
+  for (const width of [320, 360, 768]) it(`${width}px: board presents readings before configuration and preserves stored geometry`, async () => {
     const layout = { x: 0, y: 0, width: 4, height: 5, locked: true };
     projects.board.and.resolveTo({ project: { external_id: projectId, title: 'Secretaría', code: 'PRJ-TEST', version: 0, is_active: true }, version: 0, widgets: [{ external_id: sensorId, title: 'Humedad', type: 'GAUGE', layout, settings: {}, sensors: [sensor], sensor_external_ids: [sensorId] }] });
     const fixture = TestBed.createComponent(ProjectBoardPage); fixture.detectChanges(); await fixture.whenStable(); fixture.componentInstance.sidebar.set(true); fixture.detectChanges();

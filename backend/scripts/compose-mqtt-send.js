@@ -2,6 +2,7 @@ const { randomUUID } = require('node:crypto');
 const { prompts } = require('./compose-prompts');
 const { withPublisher, publishAndWait } = require('./compose-mqtt-client');
 const { UUID } = require('../src/modules/module-integration/normalization/contract');
+const { userMessage } = require('../src/utils/handleError/userMessages');
 
 async function main() {
   const input = prompts();
@@ -15,8 +16,8 @@ async function main() {
   if (!payload || typeof payload !== 'object' || Array.isArray(payload)) throw new Error('El payload debe ser un objeto JSON.');
   const message = { schema_version: 1, message_id: randomUUID(), observed_at: new Date().toISOString(), payload };
   const ack = await withPublisher((client) => publishAndWait(client, `novax/v1/sources/${source}/telemetry`, { token, message }));
-  if (ack.status !== 'ACCEPTED') throw new Error(`NOVAX no aceptó la nueva lectura: ${ack.status || 'SIN_ESTADO'} ${ack.code || ''}`);
-  console.log(`ACCEPTED · ${ack.reading_count} lectura(s) · recepción ${ack.external_id}`);
+  if (!['ACCEPTED', 'DUPLICATE'].includes(ack.status)) throw new Error(userMessage(ack.code, userMessage('REJECTED')));
+  console.log(`${userMessage(ack.status)} Lecturas: ${ack.reading_count}. Recepción: ${ack.external_id}`);
   console.log('Comprueba la lectura en el histórico del sensor.');
 }
 

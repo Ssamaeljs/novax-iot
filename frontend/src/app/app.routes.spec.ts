@@ -13,6 +13,7 @@ import { authInterceptor } from './core/auth/auth.interceptor';
 import { testIdentity } from '../testing/auth-fixture';
 import { ResourcePage } from './features/administration/resource.page';
 import { ErrorPage } from './features/errors/error.page';
+import { ToastOutlet } from './shared/ui/toast-outlet.component';
 describe('Application routes and page contracts', () => {
   let http: HttpTestingController;
   beforeEach(() => {
@@ -84,9 +85,12 @@ describe('Application routes and page contracts', () => {
     );
     await harness.fixture.whenStable();
     harness.detectChanges();
-    expect(harness.routeNativeElement?.textContent).toContain(
+    const notifications = TestBed.createComponent(ToastOutlet);
+    notifications.detectChanges();
+    expect(notifications.nativeElement.querySelector('[role="alert"]')?.textContent).toContain(
       'Credenciales inválidas',
     );
+    notifications.destroy();
     expect(TestBed.inject(Router).url).toBe('/auth/login');
   });
   it('recovers access using only the email, with no organization selector', async () => {
@@ -106,7 +110,10 @@ describe('Application routes and page contracts', () => {
     request.flush({ data: { message: 'Solicitud recibida.' } });
     await harness.fixture.whenStable();
     harness.detectChanges();
-    expect(root.textContent).toContain('Solicitud recibida.');
+    const notifications = TestBed.createComponent(ToastOutlet);
+    notifications.detectChanges();
+    expect(notifications.nativeElement.querySelector('[role="status"]')?.textContent).toContain('Solicitud recibida.');
+    notifications.destroy();
   });
   it('protects advanced routes even when a non-owner types the URL directly', async () => {
     TestBed.inject(AuthState).identity.set({ ...testIdentity, roles: [] });

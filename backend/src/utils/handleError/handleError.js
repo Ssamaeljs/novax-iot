@@ -1,4 +1,5 @@
 const { ValidationError, UniqueConstraintError } = require("sequelize");
+const { userMessage } = require('./userMessages');
 
 function handleError(error, res) {
   // Never log ORM statements, values, password hashes or authentication tokens.
@@ -7,7 +8,7 @@ function handleError(error, res) {
 
   if (error.isOperational) {
     return res.status(error.status).json({
-      error: error.message,
+      error: userMessage(error.code, error.message),
       code: error.code,
       ...(error.details ? { details: error.details } : {}),
     });
@@ -24,12 +25,12 @@ function handleError(error, res) {
     return res.status(400).json({
       error: "Error de validación",
       code: "VALIDATION_ERROR",
-      details: error.errors.map((e) => e.message),
+      details: error.errors.map(() => 'Uno de los campos no cumple los requisitos. Revisa los datos del formulario.'),
     });
   }
 
   return res.status(500).json({
-    error: "Internal Server Error",
+    error: userMessage('INTERNAL_ERROR'),
     code: "INTERNAL_ERROR",
   });
 }

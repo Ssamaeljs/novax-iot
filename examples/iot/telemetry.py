@@ -128,6 +128,29 @@ def error_code(value, fallback):
     return fallback
 
 
+def error_message(value, fallback="No se pudo procesar el mensaje. Revisa los datos y la configuración de la fuente."):
+    messages = {
+        "ACCEPTED": "Medición recibida y guardada",
+        "DUPLICATE": "Mensaje ya recibido; no se duplicaron las mediciones",
+        "REJECTED": "Mensaje rechazado. Revisa los datos y la configuración de la fuente.",
+        "INVALID_SOURCE_CREDENTIAL": "No se pudo autorizar la fuente. Comprueba su credencial y que esté activa.",
+        "UNKNOWN_FIELDS": "El mensaje contiene campos no admitidos. Revisa los datos enviados.",
+        "INVALID_INTEGRATION_MESSAGE": "El mensaje no cumple el formato esperado. Revisa la versión, el identificador UUID y los datos.",
+        "MEASUREMENT_TYPE_MISMATCH": "El valor recibido no coincide con el tipo configurado en el sensor.",
+        "SENSOR_PROFILE_MISMATCH": "El sensor no coincide con su modelo. Revisa la clave, magnitud, unidad y tipo.",
+        "MESSAGE_ID_CONFLICT": "Este identificador ya se utilizó con otros datos. Usa uno nuevo para una medición diferente.",
+        "INTEGRATION_INACTIVE": "El dispositivo o su modelo de datos está desactivado.",
+        "INVALID_MQTT_TOPIC": "El destino MQTT no es válido. Utiliza el tópico indicado en la fuente.",
+        "INVALID_MQTT_JSON": "El mensaje MQTT no contiene JSON válido.",
+        "RETAINED_TELEMETRY_REJECTED": "No se aceptan mensajes retenidos. Desactiva la retención al publicar.",
+        "MQTT_PACKET_TOO_LARGE": "El mensaje MQTT supera el tamaño permitido.",
+        "INGEST_RATE_LIMIT": "Se han recibido demasiados mensajes. Espera un momento antes de reintentar.",
+        "HTTPS_REQUIRED": "La recepción requiere una conexión segura HTTPS.",
+        "INTERNAL_ERROR": "El servidor no pudo guardar la medición. Inténtalo de nuevo.",
+    }
+    return messages.get(value, fallback) if isinstance(value, str) else fallback
+
+
 def simulate(args, send):
     for number in range(1, args.count + 1):
         message = telemetry_message(args)
@@ -142,7 +165,7 @@ def simulate(args, send):
                 print(f"{error} Reintentando en {delay} s con el mismo message_id.", file=sys.stderr)
                 time.sleep(delay)
         print(
-            f"{number}/{args.count} {status} | lecturas: {result.get('reading_count', '?')}"
+            f"{number}/{args.count} {error_message(status)} | lecturas: {result.get('reading_count', '?')}"
             f" | mensaje: {message['message_id']} | recepción: {result.get('external_id', '?')}",
             flush=True,
         )

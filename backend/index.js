@@ -52,14 +52,14 @@ app.use(
 app.use((req, res) => {
   res
     .status(404)
-    .json({ error: "Endpoint not found", code: "ENDPOINT_NOT_FOUND" });
+    .json({ error: "La operación solicitada no está disponible.", code: "ENDPOINT_NOT_FOUND" });
 });
 
 app.use((error, req, res, next) => {
   if (res.headersSent) return next(error);
   const isCorsError = error?.message === "Origin not allowed by CORS";
   return res.status(isCorsError ? 403 : 400).json({
-    error: isCorsError ? "Origin not allowed by CORS" : "Invalid request",
+    error: isCorsError ? "No se permite acceder desde esta dirección." : "La solicitud no es válida. Revisa los datos enviados.",
     code: isCorsError ? "CORS_ORIGIN_DENIED" : "INVALID_REQUEST",
     request_id: req.requestId,
   });

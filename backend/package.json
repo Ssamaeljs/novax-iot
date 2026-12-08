@@ -4,6 +4,8 @@
   "main": "index.js",
   "scripts": {
     "test": "node --test",
+    "test:report": "node scripts/qa-report.cjs",
+    "test:delivery": "node scripts/qa-report.cjs --full",
     "test:integration": "node scripts/run-integration-isolated.js",
     "db:prepare": "node scripts/prepare-db.js",
     "db:migrate": "node scripts/migrate.js up",

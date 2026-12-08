@@ -9,7 +9,7 @@ from telemetry import (
     RetryableError,
     SimulationError,
     endpoint,
-    error_code,
+    error_message,
     parse_args,
     parser_for,
     run,
@@ -44,9 +44,9 @@ def post(opener, url, token, message, timeout):
             data = response_data(response).get("data")
     except HTTPError as error:
         with error:
-            code = error_code(response_data(error).get("code"), f"HTTP_{error.code}")
+            message = error_message(response_data(error).get("code"))
         failure = RetryableError if error.code == 429 or 500 <= error.code < 600 else SimulationError
-        raise failure(f"NOVAX devolvió HTTP {error.code} ({code}).") from error
+        raise failure(message) from error
     except URLError as error:
         if isinstance(error.reason, ssl.SSLError):
             raise SimulationError(f"No se pudo verificar la conexión TLS: {error.reason}.") from error

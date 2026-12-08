@@ -8,7 +8,7 @@ from telemetry import (
     RetryableError,
     SimulationError,
     endpoint,
-    error_code,
+    error_message,
     parse_args,
     parser_for,
     run,
@@ -87,10 +87,7 @@ def publish(mqtt, args, broker, password, token, message):
     status = ack.get("status")
     if status in ("ACCEPTED", "DUPLICATE"):
         return status, ack
-    raise SimulationError(
-        f"NOVAX devolvió {error_code(status, 'ACK_INVALIDO')} "
-        f"{error_code(ack.get('code'), 'SIN_CODIGO')}."
-    )
+    raise SimulationError(error_message(ack.get('code'), error_message(status)))
 
 
 def main():

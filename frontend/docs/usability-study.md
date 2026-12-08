@@ -1,6 +1,16 @@
 # Protocolo de evaluación de usabilidad y SUS — NOVAX
 
-Estado: preparado; sin participantes, respuestas ni puntuación real todavía. Fecha de preparación: 18-10-2026.
+Estado actualizado: evaluación exploratoria documentada en `tesis/JAHG_TFM_UNIR.docx`, revisada el 07-12-2026. Participaron cinco colaboradores y se documentaron cuatro tareas por participante. La revisión recalculó las respuestas existentes; no representa una nueva sesión con usuarios.
+
+## Resultados documentados y comprobados
+
+Las tablas de tareas y respuestas individuales del apartado de evaluación de usabilidad y el Anexo H contienen la evidencia del estudio: 20 ejecuciones, 16 sin asistencia (80 %) y cuatro con asistencia (20 %). Las tareas realizadas fueron localizar un dispositivo, consultar una medición, filtrar el historial y consultar un tablero. No se atribuye ejecución a las diez tareas del protocolo propuesto que aparece más abajo.
+
+Las cinco puntuaciones SUS se recalcularon con `tools/sus-score.cjs`: P01 = 92,5; P02 = 77,5; P03 = 75; P04 = 90; P05 = 82,5. Media = 83,5/100; mediana = 82,5; rango = 75–92,5. Los datos transcritos y el resultado reproducible se conservan en `../output/nonfunctional-verification/sus-responses.json` y `sus-results.json`.
+
+El SUS mide percepción de usabilidad. La verificación de nombres accesibles, foco visible, mensajes y diseño adaptable se registra por separado en las pruebas de navegador. La muestra de cinco participantes limita la generalización. No se han reconstruido tiempos individuales ni observaciones que no aparecen en el documento.
+
+El documento contiene una referencia al «Anexo I» que debe corregirse a «Anexo H» y algunos párrafos de planificación todavía usan el futuro. Esta revisión no modifica el archivo original de la tesis.
 
 ## Propósito e instrumento
 
@@ -8,7 +18,7 @@ Evaluar si usuarios representativos pueden realizar las tareas de NOVAX y cómo 
 
 Utilizar la versión española publicada por Sevilla-Gonzalez y colaboradores, **Spanish Version of the System Usability Scale for the Assessment of Electronic Tools: Development and Validation**, JMIR Human Factors 2020;7(4):e21161, DOI 10.2196/21161. El cuestionario está en **Multimedia Appendix 2** del [artículo original](https://humanfactors.jmir.org/2020/4/e21161/). Mantener exactamente sus diez ítems, orden y escala de respuesta; no traducirlos de nuevo ni reemplazarlos por preguntas creadas para NOVAX. Revisar los anclajes y la codificación antes de transcribir. La interfaz no incorpora un cuestionario propio ni afirma equivalencia de uno adaptado.
 
-## Diseño propuesto para el TFM
+## Protocolo propuesto para una futura ampliación (diferente de la ronda documentada)
 
 - Ronda formativa inicial con 5–8 participantes representativos si la disponibilidad lo permite; es una propuesta práctica del proyecto, no un tamaño que garantice validez estadística o saturación. Registrar el número real y justificar limitaciones.
 - Perfiles: operación/inventario, monitorización y administración. No exigir a un observador tareas para las que carece de permisos; indicar expresamente qué tareas se excluyen por rol.
@@ -64,7 +74,7 @@ El calculador local validado no envía datos a ningún servidor:
 
 `node tools/sus-score.cjs ruta-a-respuestas-anonimas.json`
 
-Formato de entrada: un array JSON con un objeto por participante, claves `participant` (P01…) y `responses` (diez enteros de 1 a 5 en orden). No se suministra un fichero de respuestas rellenado para evitar confundir ejemplos sintéticos con resultados reales. El programa informa también tamaño muestral y desviación estándar muestral; para n=1 esta última no es estimable y se representa como `null`, no como cero. Se rechazan entradas incompletas o identificadores repetidos.
+Formato de entrada: un array JSON con un objeto por participante, claves `participant` (P01…) y `responses` (diez enteros de 1 a 5 en orden). El archivo de evidencia citado al inicio contiene las respuestas transcritas de la tesis; no es un ejemplo sintético. El programa informa también tamaño muestral y desviación estándar muestral; para n=1 esta última no es estimable y se representa como `null`, no como cero. Se rechazan entradas incompletas o identificadores repetidos.
 
 Propuesta de objetivo interno, pendiente de aceptación del PO: media SUS ≥75 y al menos 80 % de tareas aplicables completadas sin ayuda, sin errores críticos que expongan datos o impidan tareas esenciales. Son metas del proyecto, no umbrales de certificación SUS. Informar también fallos aunque se alcance la media. Calcular éxito de tareas excluyendo `no_aplicable` del denominador y separando éxito con ayuda del éxito independiente.
 
@@ -72,4 +82,4 @@ Propuesta de objetivo interno, pendiente de aceptación del PO: media SUS ≥75 
 
 Incluir contexto, selección de participantes, roles, versión evaluada, escenarios, tareas aplicables, método, instrumento citado, datos anonimizados, cálculo reproducible, dificultades, limitaciones y mejoras priorizadas. Guardar capturas sin secretos. Una comparación antes/después necesita una línea base realmente medida; no reconstruir una puntuación anterior a partir de una auditoría de código.
 
-Estado de resultados a esta fecha: **NO EVALUADO CON USUARIOS**. La compilación y las pruebas automatizadas demuestran comportamientos del software, no una puntuación SUS.
+Estado de resultados: **evaluación con cinco usuarios documentada en la tesis y cálculo SUS comprobado**. La compilación y las pruebas automatizadas verifican comportamientos del software; el SUS procede de los cuestionarios documentados.

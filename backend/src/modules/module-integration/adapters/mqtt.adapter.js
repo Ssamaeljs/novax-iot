@@ -1,5 +1,6 @@
 const { onlyKeys, UUID } = require("../normalization/contract");
 const AppError = require("../../../utils/handleError/AppError");
+const { userMessage } = require('../../../utils/handleError/userMessages');
 
 function configuration(env = process.env) {
   if (env.MQTT_ENABLED !== "true") return null;
@@ -27,7 +28,8 @@ async function handlePacket(packet, ingest) {
 function startMqtt({ env = process.env, connect = require("mqtt").connect, ingest, logger = console } = {}) {
   const config = configuration(env);
   const state = { enabled: !!config, connected: false, subscription_ready: false, accepted: 0, duplicates: 0, rejected: 0, last_error: null, last_received_at: null };
-  if (!config) return { status: () => ({ ...state }), stop: () => Promise.resolve() };
+  const status = () => ({ ...state, last_error_message: state.last_error ? userMessage(state.last_error) : null });
+  if (!config) return { status, stop: () => Promise.resolve() };
   const client = connect(config.url, config.options);
   let stopping = false, inFlight = Promise.resolve();
   const errorCode = (code) => { state.last_error = code; logger.warn({ component: "mqtt-ingestion", code }); };
@@ -47,6 +49,7 @@ function startMqtt({ env = process.env, connect = require("mqtt").connect, inges
       state.last_received_at = new Date().toISOString();
       if (result.duplicate) state.duplicates++; else state.accepted++;
       const ack = { message_id: result.normalized.message_id, external_id: result.external_id, status: result.duplicate ? "DUPLICATE" : "ACCEPTED", reading_count: result.reading_count };
+      ack.message = userMessage(ack.status);
       if (!stopping) client.publish(String(packet.topic).replace(/telemetry$/, "ack"), JSON.stringify(ack), { qos: 1, retain: false }, (error) => { if (error) errorCode("MQTT_ACK_FAILED"); });
       callback();
     }).catch((error) => {
@@ -56,7 +59,7 @@ function startMqtt({ env = process.env, connect = require("mqtt").connect, inges
         if (error.sourceAuthenticated && !stopping) {
           try {
             const wrapper = JSON.parse(packet.payload.toString("utf8"));
-            if (UUID.test(wrapper.message?.message_id || "")) client.publish(String(packet.topic).replace(/telemetry$/, "ack"), JSON.stringify({ message_id: wrapper.message.message_id, status: "REJECTED", code: error.code }), { qos: 1, retain: false }, (failure) => { if (failure) errorCode("MQTT_ACK_FAILED"); });
+            if (UUID.test(wrapper.message?.message_id || "")) client.publish(String(packet.topic).replace(/telemetry$/, "ack"), JSON.stringify({ message_id: wrapper.message.message_id, status: "REJECTED", code: error.code, message: userMessage(error.code, userMessage('REJECTED')) }), { qos: 1, retain: false }, (failure) => { if (failure) errorCode("MQTT_ACK_FAILED"); });
           } catch { /* Invalid envelopes have no safe application acknowledgement. */ }
         }
         callback(); // Discard poison messages; do not loop forever.
@@ -65,6 +68,6 @@ function startMqtt({ env = process.env, connect = require("mqtt").connect, inges
     });
   };
   client.connect();
-  return { status: () => ({ ...state }), stop: async () => { stopping = true; await new Promise((resolve) => client.end(true, {}, resolve)); await inFlight; } };
+  return { status, stop: async () => { stopping = true; await new Promise((resolve) => client.end(true, {}, resolve)); await inFlight; } };
 }
 module.exports = { configuration, sourceFromTopic, handlePacket, startMqtt };

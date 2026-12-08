@@ -4,6 +4,7 @@ const AppError = require("../../../utils/handleError/AppError");
 const { recordAudit } = require("./auditWriter");
 
 const ALLOWED_ACTIONS = new Set([
+  "INGEST",
   "LIST",
   "READ",
   "CREATE",

@@ -5,6 +5,7 @@ import {
   HttpParams,
 } from '@angular/common/http';
 import { firstValueFrom } from 'rxjs';
+import { apiErrorMessage, userMessage } from './user-messages';
 export interface Entity {
   external_id: string;
   [key: string]: any;
@@ -24,31 +25,10 @@ export interface Envelope<T> {
 export const API_BASE = '/v1/api';
 export function errorMessage(error: unknown): string {
   if (error instanceof HttpErrorResponse) {
-    if (!error.status || error.status >= 502)
-      return 'No se pudo conectar con el servidor. Comprueba la conexión e inténtalo de nuevo.';
-    const message = error.error?.error || 'No se pudo completar la operación.';
-    const details = Array.isArray(error.error?.details)
-      ? error.error.details
-          .filter(
-            (item: unknown): item is { field: string; message: string } =>
-              !!item &&
-              typeof item === 'object' &&
-              'field' in item &&
-              'message' in item &&
-              typeof item.field === 'string' &&
-              typeof item.message === 'string',
-          )
-          .slice(0, 4)
-          .map(
-            (item: { field: string; message: string }) =>
-              `${item.field}: ${item.message}`,
-          )
-          .join('. ')
-      : '';
-    return details ? `${message}. ${details}` : message;
+    return apiErrorMessage(error.error, error.status);
   }
   return error instanceof Error
-    ? error.message
+    ? userMessage(error.message, error.message)
     : 'No se pudo completar la operación.';
 }
 @Injectable({ providedIn: 'root' })
